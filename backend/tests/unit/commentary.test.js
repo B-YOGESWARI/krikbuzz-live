@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { templateCommentary, validateCommentary, CommentaryQueue } from '../../src/services/ai/commentary.js';
 import { verifyNumbers } from '../../src/services/ai/grounding.js';
@@ -33,7 +33,7 @@ test('queue never blocks and falls back to the template when AI fails', async ()
   setLlmOverride(async () => {
     throw new Error('provider down');
   });
-  const q = new CommentaryQueue({ store: async (r) => stored.push(r), publish: async (_id, m) => published.push(m), concurrency: 2 });
+  const q = new CommentaryQueue({ minIntervalMs: 0,  store: async (r) => stored.push(r), publish: async (_id, m) => published.push(m), concurrency: 2 });
   const t0 = Date.now();
   q.enqueue(ball);
   assert.ok(Date.now() - t0 < 5, 'enqueue is synchronous and instant');
