@@ -8,6 +8,8 @@ const BLOCKED_WORDS = [
 ];
 const STRONG_WORDS = ['fuck', 'motherfucker', 'madarchod', 'bhenchod', 'behenchod', 'bhosdike', 'nigger', 'faggot', 'chutiya'];
 const THREAT_RE = /\b(kill|murder|rape|shoot|stab|bomb)\s+(you|u|him|her|them|ur|your)\b|\bi\s*will\s*(kill|hurt|find)\b|\bkys\b|\bgo\s+die\b/i;
+// Insults aimed at a person ("you are an idiot", "shut up"). Criticism of play ("stupid shot") stays allowed.
+const INSULT_RE = /\b(you|u|ur|youre)\s*(are|r|re)?\s*(an?\s+|such\s+an?\s+)?(stupid|idiot|moron|dumb|loser|useless|pathetic|clown|fool|joker|donkey)\b|\bshut\s+up\b|\b(idiot|moron|imbecile|dumbass)s?\b/i;
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
 
 export function normaliseForModeration(text) {
@@ -34,6 +36,7 @@ export function localModeration(text) {
       return { allowed: false, reason: 'abusive language', source: 'local' };
     }
   }
+  if (INSULT_RE.test(String(text)) || INSULT_RE.test(n)) return { allowed: false, reason: 'insult or harassment', source: 'local' };
   if (THREAT_RE.test(String(text)) || THREAT_RE.test(n)) return { allowed: false, reason: 'threat or violence', source: 'local' };
   return { allowed: true, source: 'local' };
 }
@@ -48,7 +51,7 @@ export async function moderate(text) {
   if (!local.allowed) return local;
   if (!llmEnabled()) return local;
   try {
-    const raw = await llmGenerate({ system: SYSTEM, prompt: JSON.stringify({ message: text }), json: true, maxTokens: 40, temperature: 0, timeoutMs: 1500 });
+    const raw = await llmGenerate({ system: SYSTEM, prompt: JSON.stringify({ message: text }), json: true, maxTokens: 40, temperature: 0, timeoutMs: 3000 });
     const verdict = parseJsonLoose(raw);
     if (verdict.allowed === false) return { allowed: false, reason: String(verdict.category || 'abusive content').slice(0, 60), source: 'ai' };
     return { allowed: true, source: 'ai' };
