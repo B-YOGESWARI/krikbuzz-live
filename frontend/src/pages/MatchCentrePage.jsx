@@ -15,7 +15,52 @@ import ChatPanel from '../components/ChatPanel.jsx';
 import AskPanel from '../components/AskPanel.jsx';
 import InningsSummaryCard from '../components/InningsSummaryCard.jsx';
 import Tabs, { TabPanel } from '../components/Tabs.jsx';
-import { LoadingBlock, ErrorState } from '../components/States.jsx';
+import { ErrorState } from '../components/States.jsx';
+
+/* ---------- Small layout helpers (presentation only) ---------- */
+
+function SectionHeading({ eyebrow, title }) {
+  return (
+    <div className="flex items-center gap-3 px-1">
+      <span className="h-6 w-1 rounded-full bg-gradient-to-b from-emerald-400 to-blue-500" aria-hidden="true" />
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">{eyebrow}</p>
+        <h2 className="text-base font-bold text-white">{title}</h2>
+      </div>
+    </div>
+  );
+}
+
+function MatchCentreSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading match centre">
+      <div className="card overflow-hidden p-6 sm:p-8">
+        <div className="mx-auto skeleton-title max-w-xs" />
+        <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-6">
+          <div className="mx-auto h-24 w-24 skeleton rounded-2xl" />
+          <div className="h-20 w-40 skeleton rounded-xl" />
+          <div className="mx-auto h-24 w-24 skeleton rounded-2xl" />
+        </div>
+        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 skeleton rounded-2xl" />)}
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="skeleton-card" />
+          <div className="skeleton-card" />
+        </div>
+        <div className="space-y-4 lg:col-span-5">
+          <div className="h-12 skeleton rounded-2xl" />
+          <div className="skeleton-card" />
+        </div>
+      </div>
+      <p className="sr-only" role="status">Loading match centre...</p>
+    </div>
+  );
+}
+
+/* ---------- Page ---------- */
 
 export default function MatchCentrePage() {
   const { id } = useParams();
@@ -33,28 +78,41 @@ export default function MatchCentrePage() {
     return { battingTeam: b.battingTeam, runs: b.score.runs, wickets: b.score.wickets, overs: b.score.overs };
   }, [feed.balls, latest, match]);
 
-  if (live.loading) return <div className="card card-pad"><LoadingBlock label="Loading match centre" lines={5} /></div>;
+  if (live.loading) return <MatchCentreSkeleton />;
+
   if (live.error && !match) {
     return (
-      <div className="mx-auto max-w-lg space-y-4">
-        <ErrorState error={live.error} onRetry={live.retry} title="Couldn't open this match" />
+      <div className="mx-auto max-w-lg space-y-4 py-10 text-center animate-page-enter">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-3xl" aria-hidden="true">
+          🏏
+        </div>
+        <h1 className="text-2xl font-extrabold text-white">We couldn&apos;t open this match</h1>
+        <ErrorState error={live.error} onRetry={live.retry} title="Match centre unavailable" />
         <Link to="/" className="btn-ghost">Back to matches</Link>
       </div>
     );
   }
 
   const scorecardKey = `${latest?.innings}-${latest?.over}`;
+
   const liveColumn = (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <InningsSummaryCard summaries={live.summaries} />
+
+      <SectionHeading eyebrow="Live action" title="This over & players at the crease" />
       <div className="grid gap-4 md:grid-cols-2">
         <ThisOver balls={feed.balls} />
         <CurrentPlayers latest={latest} />
       </div>
+
+      <SectionHeading eyebrow="Match analytics" title="Scoring trends" />
       <OverChart balls={feed.balls} />
+
+      <SectionHeading eyebrow="Commentary" title="Every delivery, as it happens" />
       <BallFeed balls={feed.balls} commentary={feed.commentary} />
     </div>
   );
+
   const panels = {
     predict: (
       <div className="space-y-4">
@@ -68,24 +126,30 @@ export default function MatchCentrePage() {
     scorecard: <Scorecard matchId={id} refreshKey={scorecardKey} />,
   };
 
-  const header = <ScoreHeader match={match} latest={latest} status={live.status} alerts={alerts} firstInnings={firstInnings} />;
+  const header = (
+    <ScoreHeader match={match} latest={latest} status={live.status} alerts={alerts} firstInnings={firstInnings} />
+  );
 
   if (desktop) {
     const sideTabs = [
       { id: 'predict', label: 'Predict' },
-      { id: 'chat', label: 'Chat' },
+      { id: 'chat', label: 'Chat', badge: live.chat.length || null },
       { id: 'ask', label: 'Ask AI' },
       { id: 'scorecard', label: 'Scorecard' },
     ];
     return (
-      <div className="space-y-4">
+      <div className="space-y-6 animate-page-enter">
         {header}
-        <div className="grid grid-cols-12 gap-4">
-          <div className="col-span-7">{liveColumn}</div>
-          <div className="col-span-5 space-y-4">
-            <Tabs tabs={sideTabs} active={sideTab} onChange={setSideTab} label="Match tools" />
-            {sideTabs.map((t) => <TabPanel key={t.id} id={t.id} active={sideTab}>{panels[t.id]}</TabPanel>)}
-          </div>
+        <div className="grid grid-cols-12 gap-6">
+          <div className="col-span-7 min-w-0">{liveColumn}</div>
+          <aside className="col-span-5 min-w-0" aria-label="Match tools">
+            <div className="sticky top-[92px] space-y-4">
+              <Tabs tabs={sideTabs} active={sideTab} onChange={setSideTab} label="Match tools" />
+              {sideTabs.map((t) => (
+                <TabPanel key={t.id} id={t.id} active={sideTab}>{panels[t.id]}</TabPanel>
+              ))}
+            </div>
+          </aside>
         </div>
       </div>
     );
@@ -94,19 +158,21 @@ export default function MatchCentrePage() {
   const tabs = [
     { id: 'live', label: 'Live' },
     { id: 'predict', label: 'Predict' },
-    { id: 'chat', label: 'Chat' },
+    { id: 'chat', label: 'Chat', badge: live.chat.length || null },
     { id: 'ask', label: 'Ask' },
     { id: 'board', label: 'Board' },
     { id: 'scorecard', label: 'Card' },
   ];
   return (
-    <div className="space-y-3">
+    <div className="space-y-4 animate-page-enter">
       {header}
-      <div className="sticky top-[57px] z-20 -mx-1 bg-navy-950/90 px-1 py-1 backdrop-blur">
+      <div className="sticky top-[76px] z-20 -mx-3 border-b border-white/5 bg-[#050810]/90 px-3 py-2 backdrop-blur-xl sm:-mx-4 sm:px-4">
         <Tabs tabs={tabs} active={tab} onChange={setTab} label="Match sections" />
       </div>
       <TabPanel id="live" active={tab}>{liveColumn}</TabPanel>
-      {tabs.slice(1).map((t) => <TabPanel key={t.id} id={t.id} active={tab}>{panels[t.id]}</TabPanel>)}
+      {tabs.slice(1).map((t) => (
+        <TabPanel key={t.id} id={t.id} active={tab}>{panels[t.id]}</TabPanel>
+      ))}
     </div>
   );
 }
