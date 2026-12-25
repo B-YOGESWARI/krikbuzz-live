@@ -1,4 +1,4 @@
-import { llmGenerate, llmEnabled } from './llm.js';
+﻿import { llmGenerate, llmEnabled } from './llm.js';
 import { verifyNumbers, foreignNames } from './grounding.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
@@ -123,7 +123,7 @@ export class CommentaryQueue {
         return;
       }
     } catch (err) {
-      logger.debug('ai commentary failed; using template', { error: err.message });
+      logger.warn('ai commentary failed; using template', { error: err.message });
     }
     await this.#persist(ball, ball.commentary, 'template', null, null).catch(() => {});
   }
